@@ -1,0 +1,28 @@
+﻿@using DosyaYonetimPortali.Areas.Admin.Models.ViewModels
+@model KlasorEkleVM                         
+
+@{
+    // Modal içinde açılacağı için Layout kullanmayacak
+    Layout = null;
+}
+
+<div class="modal-header">
+    <h5 class="modal-title">Yeni Klasör Oluştur</h5>
+    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+    </button>
+</div>
+
+<form asp-area="Admin" asp-controller="Klasor" asp-action="Create" method="post" id="frmKlasorEkle">
+    <div class="modal-body">
+        <div class="form-group">
+            <label asp-for="Ad">Klasör adı:</label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">İptal</button>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+    </div>
+</form>

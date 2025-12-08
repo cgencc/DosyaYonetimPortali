@@ -5,32 +5,43 @@ using Microsoft.AspNetCore.Identity;
 using DosyaYonetimPortali.Core.Interfaces;
 using DosyaYonetimPortali.Core.Repositories;
 using Microsoft.Extensions.Logging;
-// Bu kýsýmdan itibaren sadece ifadeler (statements) yer alýr, 
+// Bu kï¿½sï¿½mdan itibaren sadece ifadeler (statements) yer alï¿½r, 
 // class Program veya static void Main yoktur.
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Baðlantý dizesini appsettings.json dosyasýndan çekiyoruz
+// Baï¿½lantï¿½ dizesini appsettings.json dosyasï¿½ndan ï¿½ekiyoruz
 var connectionString = builder.Configuration.GetConnectionString("VarsayilanBaglanti") ??
-    throw new InvalidOperationException("Baðlantý dizesi 'VarsayilanBaglanti' bulunamadý.");
+    throw new InvalidOperationException("Baï¿½lantï¿½ dizesi 'VarsayilanBaglanti' bulunamadï¿½.");
 
-// DbContext hizmetini SQL Server'a kayýt ediyoruz
+// DbContext hizmetini SQL Server'a kayï¿½t ediyoruz
 builder.Services.AddDbContext<UygulamaDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// Identity (Üyelik Sistemi) hizmetlerini kaydediyoruz
-builder.Services.AddIdentity<Kullanici, Rol>()
-    .AddEntityFrameworkStores<UygulamaDbContext>()
-    .AddDefaultTokenProviders();
+
+// Identity (ï¿½yelik Sistemi) hizmetlerini kaydediyoruz
+builder.Services.AddIdentity<Kullanici, Rol>(options =>
+{
+    // KullanÄ±cÄ± adÄ± ve e-posta benzersiz olmalÄ±
+    options.User.RequireUniqueEmail = true;
+    // Hesap onayÄ±nÄ± ÅŸimdilik zorunlu tutmuyoruz (GeliÅŸtirme iÃ§in kolaylÄ±k)
+    options.SignIn.RequireConfirmedAccount = false;
+
+})
+.AddEntityFrameworkStores<UygulamaDbContext>()
+.AddDefaultTokenProviders();
 
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
-// Identity'nin hazýr Login/Register sayfalarýný kullanmak için RazorPages ekliyoruz
+// Identity'nin hazï¿½r Login/Register sayfalarï¿½nï¿½ kullanmak iï¿½in RazorPages ekliyoruz
 builder.Services.AddRazorPages();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
-
+builder.Services.AddControllersWithViews(options =>
+{
+    // Bu, yetkilendirme filtresini genel olarak ekleyebiliriz (ÅŸimdilik bu satÄ±rÄ± boÅŸ bÄ±rakÄ±n).
+    // options.Filters.Add(new AuthorizeFilter());
+});
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -46,10 +57,14 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-// app.MapRazorPages(); Bu satýrýn app.UseRouting() ve app.UseAuthorization() arasýnda olmasý gerekir.
-app.UseAuthorization(); // Identity için zorunlu
+// app.MapRazorPages(); Bu satï¿½rï¿½n app.UseRouting() ve app.UseAuthorization() arasï¿½nda olmasï¿½ gerekir.
+app.UseAuthorization(); // Identity iï¿½in zorunlu
 
-app.MapRazorPages(); // Login/Register sayfalarý için
+app.MapRazorPages(); // Login/Register sayfalarï¿½ iï¿½in
+
+app.MapControllerRoute(
+    name: "admin",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",
@@ -65,7 +80,7 @@ using (var scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Veri tabaný baþlatýlýrken bir hata oluþtu.");
+        logger.LogError(ex, "Veri tabanï¿½ baï¿½latï¿½lï¿½rken bir hata oluï¿½tu.");
     }
 }
 
