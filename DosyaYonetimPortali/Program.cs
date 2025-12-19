@@ -1,47 +1,25 @@
 using DosyaYonetimPortali.Data;
-using DosyaYonetimPortali.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
 using DosyaYonetimPortali.Core.Interfaces;
 using DosyaYonetimPortali.Core.Repositories;
-using Microsoft.Extensions.Logging;
-// Bu k�s�mdan itibaren sadece ifadeler (statements) yer al�r, 
-// class Program veya static void Main yoktur.
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Ba�lant� dizesini appsettings.json dosyas�ndan �ekiyoruz
-var connectionString = builder.Configuration.GetConnectionString("VarsayilanBaglanti") ??
-    throw new InvalidOperationException("Ba�lant� dizesi 'VarsayilanBaglanti' bulunamad�.");
-
-// DbContext hizmetini SQL Server'a kay�t ediyoruz
-builder.Services.AddDbContext<UygulamaDbContext>(options =>
+// 1. Veritabanı Bağlantısı (Connection String)
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
+// 2. Identity (Üyelik Sistemi) Ayarları
+builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 
-// Identity (�yelik Sistemi) hizmetlerini kaydediyoruz
-builder.Services.AddIdentity<Kullanici, Rol>(options =>
-{
-    // Kullanıcı adı ve e-posta benzersiz olmalı
-    options.User.RequireUniqueEmail = true;
-    // Hesap onayını şimdilik zorunlu tutmuyoruz (Geliştirme için kolaylık)
-    options.SignIn.RequireConfirmedAccount = false;
-
-})
-.AddEntityFrameworkStores<UygulamaDbContext>()
-.AddDefaultTokenProviders();
-
+// 3. Repository Servis Kaydı (Dependency Injection)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
-// Identity'nin haz�r Login/Register sayfalar�n� kullanmak i�in RazorPages ekliyoruz
-builder.Services.AddRazorPages();
+builder.Services.AddControllersWithViews();
 
-// Add services to the container.
-builder.Services.AddControllersWithViews(options =>
-{
-    // Bu, yetkilendirme filtresini genel olarak ekleyebiliriz (şimdilik bu satırı boş bırakın).
-    // options.Filters.Add(new AuthorizeFilter());
-});
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

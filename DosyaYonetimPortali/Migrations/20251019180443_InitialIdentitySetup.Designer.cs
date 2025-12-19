@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace DosyaYonetimPortali.Migrations
 {
-    [DbContext(typeof(UygulamaDbContext))]
+    [DbContext(typeof(ApplicationDbContext))]
     [Migration("20251019180443_InitialIdentitySetup")]
     partial class InitialIdentitySetup
     {

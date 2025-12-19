@@ -7,7 +7,7 @@ namespace DosyaYonetimPortali.Models
         public DateTime KayitTarihi { get; set; } = DateTime.Now;
 
         // Navigation Properties için using System.Collections.Generic; ve using System.Linq; gereklidir
-        public ICollection<Dosya> YukledigiDosyalar { get; set; }
-        public ICollection<Klasor> OlusturduguKlasorler { get; set; }
+        public ICollection<UploadedFile> YukledigiDosyalar { get; set; }
+        public ICollection<Folder> OlusturduguKlasorler { get; set; }
     }
 }
