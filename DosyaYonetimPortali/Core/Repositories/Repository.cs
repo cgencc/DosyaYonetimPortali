@@ -1,49 +1,55 @@
-﻿using DosyaYonetimPortali.Data;
-using DosyaYonetimPortali.Core.Interfaces;
+﻿using DosyaYonetimPortali.Core.Interfaces;
+using DosyaYonetimPortali.Data;
 using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DosyaYonetimPortali.Core.Repositories
 {
     public class Repository<T> : IRepository<T> where T : class
     {
-        protected readonly UygulamaDbContext _context;
-        protected readonly DbSet<T> _dbSet;
+        private readonly ApplicationDbContext _context;
+        private readonly DbSet<T> _dbSet;
 
-        public Repository(UygulamaDbContext context)
+        public Repository(ApplicationDbContext context)
         {
             _context = context;
             _dbSet = _context.Set<T>();
         }
 
-        public IQueryable<T> GetAll()
+        public IEnumerable<T> GetAll()
         {
-            return _dbSet.AsNoTracking();
+            return _dbSet.ToList();
         }
 
-        public async Task<T> GetByIdAsync(int id)
+        public T GetById(int id)
         {
-            return await _dbSet.FindAsync(id);
+            return _dbSet.Find(id);
         }
 
-        public async Task AddAsync(T entity)
+        public void Add(T entity)
         {
-            await _dbSet.AddAsync(entity);
-            await _context.SaveChangesAsync();
+            _dbSet.Add(entity);
         }
 
-        public async Task UpdateAsync(T entity)
+        public void Update(T entity)
         {
-            _dbSet.Update(entity);
-            await _context.SaveChangesAsync();
+            _dbSet.Attach(entity);
+            _context.Entry(entity).State = EntityState.Modified;
         }
 
-        public async Task DeleteAsync(T entity)
+        public void Delete(int id)
         {
-            _dbSet.Remove(entity);
-            await _context.SaveChangesAsync();
+            T entity = _dbSet.Find(id);
+            if (entity != null)
+            {
+                _dbSet.Remove(entity);
+            }
+        }
+
+        public void Save()
+        {
+            _context.SaveChanges();
         }
     }
 }
