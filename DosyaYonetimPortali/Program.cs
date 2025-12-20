@@ -1,32 +1,41 @@
 using DosyaYonetimPortali.Data;
 using DosyaYonetimPortali.Core.Interfaces;
 using DosyaYonetimPortali.Core.Repositories;
+using DosyaYonetimPortali.Models; // ApplicationUser için gerekli
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Veritabanı Bağlantısı (Connection String)
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+// 1. Veritabanı Bağlantısı
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// 2. Identity (Üyelik Sistemi) Ayarları
-builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+// 2. Identity Ayarı (BURAYI DÜZELTTİK)
+// <IdentityUser> yerine <ApplicationUser> yazdık.
+builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
+    options.SignIn.RequireConfirmedAccount = false; // Hızlı giriş için onayı kapattık
+    options.Password.RequireDigit = false; // Basit şifre (test için)
+    options.Password.RequireLowercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequiredLength = 3;
+})
+.AddEntityFrameworkStores<ApplicationDbContext>();
 
-// 3. Repository Servis Kaydı (Dependency Injection)
+// 3. Servisler
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-
 builder.Services.AddControllersWithViews();
+builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -35,31 +44,18 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-// app.MapRazorPages(); Bu sat�r�n app.UseRouting() ve app.UseAuthorization() aras�nda olmas� gerekir.
-app.UseAuthorization(); // Identity i�in zorunlu
+app.UseAuthentication();
+app.UseAuthorization();
 
-app.MapRazorPages(); // Login/Register sayfalar� i�in
-
+// Rotalar
 app.MapControllerRoute(
-    name: "admin",
+    name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-using (var scope = app.Services.CreateScope())
-{
-    var serviceProvider = scope.ServiceProvider;
-    try
-    {
-        await SeedData.InitializeAsync(serviceProvider);
-    }
-    catch (Exception ex)
-    {
-        var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Veri taban� ba�lat�l�rken bir hata olu�tu.");
-    }
-}
+app.MapRazorPages();
 
 app.Run();
