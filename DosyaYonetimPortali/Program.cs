@@ -35,31 +35,17 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-// app.MapRazorPages(); Bu sat�r�n app.UseRouting() ve app.UseAuthorization() aras�nda olmas� gerekir.
-app.UseAuthorization(); // Identity i�in zorunlu
+app.UseAuthentication(); // Bu satır MUTLAKA olmalı (Giriş için)
+app.UseAuthorization();
 
-app.MapRazorPages(); // Login/Register sayfalar� i�in
-
+// 1. Önce Admin Area Rotası (Bunu kontrol et)
 app.MapControllerRoute(
-    name: "admin",
+    name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 
+// 2. Sonra Standart Rota
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
-
-using (var scope = app.Services.CreateScope())
-{
-    var serviceProvider = scope.ServiceProvider;
-    try
-    {
-        await SeedData.InitializeAsync(serviceProvider);
-    }
-    catch (Exception ex)
-    {
-        var logger = serviceProvider.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Veri taban� ba�lat�l�rken bir hata olu�tu.");
-    }
-}
 
 app.Run();
