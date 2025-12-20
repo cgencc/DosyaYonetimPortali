@@ -37,21 +37,28 @@ namespace DosyaYonetimPortali.Areas.Admin.Controllers
             return View();
         }
 
-        // 3. Yeni Klasör Kaydetme İşlemi (Arka Plan)
         [HttpPost]
         public async Task<IActionResult> Create(Folder folder)
         {
+            // --- GÜNCELLENEN KISIM ---
+            // Sistem bu alanların boş olmasına takılmasın:
+            ModelState.Remove("UserId");
+            ModelState.Remove("User");
+            ModelState.Remove("Files"); // <-- EKLENEN SATIR BU (Hatayı çözen kısım)
+                                        // -------------------------
+
             if (ModelState.IsValid)
             {
                 var user = await _userManager.GetUserAsync(User);
-                folder.UserId = user.Id;           // Klasör kime ait?
-                folder.CreatedAt = DateTime.Now;   // Ne zaman oluşturuldu?
+                folder.UserId = user.Id;
+                folder.CreatedAt = DateTime.Now;
 
-                _folderRepository.Add(folder);     // Veritabanına ekle
-                _folderRepository.Save();          // Kaydet
+                _folderRepository.Add(folder);
+                _folderRepository.Save();
 
-                return RedirectToAction("Index");  // Listeye geri dön
+                return RedirectToAction("Index");
             }
+
             return View(folder);
         }
 

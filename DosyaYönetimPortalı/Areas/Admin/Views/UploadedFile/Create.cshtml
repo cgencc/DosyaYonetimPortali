@@ -1,0 +1,34 @@
+﻿@model DosyaYonetimPortali.Models.UploadedFile
+@{
+    ViewData["Title"] = "Dosya Yükle";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Yeni Dosya Yükle</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+
+                    <div class="form-group mb-3">
+                        <label>Yüklenecek Klasör</label>
+                        <select asp-for="FolderId" class="form-control" asp-items="ViewBag.Folders"></select>
+                    </div>
+
+                    <div class="form-group mb-4">
+                        <label>Dosya Seç</label>
+                        <input type="file" name="file" class="form-control" required />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-cloud-upload-alt"></i> Yüklemeyi Başlat
+                    </button>
+                    <a href="javascript:history.back()" class="btn btn-secondary btn-block">İptal</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

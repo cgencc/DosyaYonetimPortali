@@ -1,0 +1,72 @@
+﻿@model IEnumerable<DosyaYonetimPortali.Models.UploadedFile>
+@{
+    ViewData["Title"] = ViewBag.FolderName + " Dosyaları";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">📂 @ViewBag.FolderName Klasörü</h6>
+        <div>
+            <a href="/Admin/Folder/Index" class="btn btn-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i> Geri Dön
+            </a>
+            <a href="/Admin/UploadedFile/Create?folderId=@ViewBag.FolderId" class="btn btn-primary btn-sm">
+                <i class="fas fa-upload"></i> Dosya Yükle
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>Dosya Adı</th>
+                        <th>Boyut</th>
+                        <th>Tarih</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                @if (item.ContentType.Contains("image"))
+                                {
+                                    <i class="fas fa-image text-info"></i>
+                                }
+                                else if (item.ContentType.Contains("pdf"))
+                                {
+
+                                    <i class="fas fa-file-pdf text-danger"></i>
+                                }
+                                else
+                                {
+
+                                    <i class="fas fa-file text-secondary"></i>
+                                }
+
+                                <a href="@item.FilePath" target="_blank">@item.FileName</a>
+                            </td>
+                            <td>@item.FileSize KB</td>
+                            <td>@item.UploadDate.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                <a href="@item.FilePath" download class="btn btn-success btn-sm">
+                                    <i class="fas fa-download"></i> İndir
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm" onclick="return confirm('Bu dosyayı silmek istediğine emin misin?');">
+                                    <i class="fas fa-trash"></i> Sil
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info">Bu klasörde henüz dosya yok.</div>
+            }
+        </div>
+    </div>
+</div>
