@@ -7,15 +7,15 @@ using System.Security.Claims;
 
 namespace DosyaYonetimPortali.Areas.Admin.Controllers
 {
-    [Area("Admin")]
+    [Area("Admin")] // <--- BU SATIR ÇOK ÖNEMLİ, YOKSA SAYFA AÇILMAZ
     [Authorize]
-    public class KlasorController : Controller
+    public class FolderController : Controller
     {
         private readonly IRepository<Folder> _folderRepository;
-        private readonly IRepository<UploadedFile> _fileRepository; // Dosya kaydı için
-        private readonly IWebHostEnvironment _webHostEnvironment;   // Fiziksel kayıt için
+        private readonly IRepository<UploadedFile> _fileRepository;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public KlasorController(IRepository<Folder> folderRepository,
+        public FolderController(IRepository<Folder> folderRepository,
                                 IRepository<UploadedFile> fileRepository,
                                 IWebHostEnvironment webHostEnvironment)
         {
@@ -56,8 +56,6 @@ namespace DosyaYonetimPortali.Areas.Admin.Controllers
             return View(model);
         }
 
-        // --- YENİ EKLENEN: DOSYA YÜKLEME METOTLARI ---
-
         [HttpGet]
         public IActionResult Upload(int folderId)
         {
@@ -77,30 +75,26 @@ namespace DosyaYonetimPortali.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                // 1. Dosya Uzantısı ve Adını Ayarla
                 string wwwRootPath = _webHostEnvironment.WebRootPath;
                 string fileName = Guid.NewGuid().ToString() + Path.GetExtension(model.File.FileName);
                 string uploadPath = Path.Combine(wwwRootPath, "uploads");
 
-                // Klasör yoksa oluştur
                 if (!Directory.Exists(uploadPath))
                 {
                     Directory.CreateDirectory(uploadPath);
                 }
 
-                // 2. Dosyayı Sunucuya Kaydet (Fiziksel)
                 using (var fileStream = new FileStream(Path.Combine(uploadPath, fileName), FileMode.Create))
                 {
                     model.File.CopyTo(fileStream);
                 }
 
-                // 3. Veritabanına Kaydet
                 var uploadedFile = new UploadedFile
                 {
                     FileName = model.File.FileName,
                     Extension = Path.GetExtension(model.File.FileName),
                     ContentType = model.File.ContentType,
-                    FileSize = Math.Round((double)model.File.Length / 1024, 2), // KB cinsinden
+                    FileSize = Math.Round((double)model.File.Length / 1024, 2),
                     FilePath = @"/uploads/" + fileName,
                     FolderId = model.FolderId,
                     UploadDate = DateTime.Now
@@ -109,23 +103,9 @@ namespace DosyaYonetimPortali.Areas.Admin.Controllers
                 _fileRepository.Add(uploadedFile);
                 _fileRepository.Save();
 
-                return RedirectToAction("Details", new { id = model.FolderId });
+                return RedirectToAction("Index"); // Yüklemeden sonra listeye dön
             }
             return View(model);
-        }
-
-        // Klasör Detayı (İçindeki dosyaları görmek için)
-        public IActionResult Details(int id)
-        {
-            // Burada o klasöre ait dosyaları da çekmemiz gerekecek
-            // Repository pattern'de Include olmadığı için şimdilik manuel filtreleyebiliriz veya LazyLoading açabiliriz.
-            // Şimdilik sadece klasörü gönderelim, View tarafında dosyaları listeleriz.
-
-            var folder = _folderRepository.GetById(id);
-            // EF Core Lazy Loading veya Eager Loading ayarı yapmadığımız için dosyalar gelmeyebilir.
-            // Bunu düzeltmek için Repository'e "Include" özelliği eklememiz gerekebilir ama şimdilik basit gidelim.
-
-            return View(folder);
         }
 
         public IActionResult Delete(int id)

@@ -1,8 +1,8 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @using DosyaYonetimPortali.Models
 
-@inject SignInManager<Kullanici> SignInManager
-@inject UserManager<Kullanici> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
 
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))

@@ -18,7 +18,7 @@ namespace DosyaYonetimPortali.Data
         public static async Task InitializeAsync(IServiceProvider serviceProvider)
         {
             var roleManager = serviceProvider.GetRequiredService<RoleManager<Rol>>();
-            var userManager = serviceProvider.GetRequiredService<UserManager<Kullanici>>();
+            var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
             // 1. ROLLERİ OLUŞTURMA
             await EnsureRoleExistsAsync(roleManager, AdminRole);
@@ -29,13 +29,13 @@ namespace DosyaYonetimPortali.Data
 
             if (adminUser == null)
             {
-                var newAdmin = new Kullanici
+                var newAdmin = new ApplicationUser
                 {
                     UserName = AdminEmail,
                     Email = AdminEmail,
                     EmailConfirmed = true,
-                    AdSoyad = "Sistem Yöneticisi",
-                    KayitTarihi = DateTime.Now
+                    FullName = "Sistem Yöneticisi",
+                    RegisterDate = DateTime.Now
                 };
 
                 var result = await userManager.CreateAsync(newAdmin, AdminPassword);

@@ -4,14 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DosyaYonetimPortali.Data
 {
-    public class ApplicationDbContext : IdentityDbContext
+    // DİKKAT: Burada <ApplicationUser> yazması ŞART.
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
         }
 
-        // Database Tables
         public DbSet<Folder> Folders { get; set; }
         public DbSet<UploadedFile> UploadedFiles { get; set; }
     }
