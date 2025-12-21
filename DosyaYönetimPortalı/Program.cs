@@ -4,6 +4,7 @@ using DosyaYonetimPortali.Core.Interfaces;
 using DosyaYonetimPortali.Core.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using DosyaYonetimPortali.Hubs; // Hubs ekli değilse hata verir, bunu ekle
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,10 +17,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// 2. Identity (Üyelik) Ayarları (ApplicationUser KULLANILDI)
+// 2. Identity (Üyelik) Ayarları
 builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
-    options.SignIn.RequireConfirmedAccount = false; // Mail onayı isteme
-    options.Password.RequireDigit = false;          // Şifre kuralları (isteğe bağlı gevşetilebilir)
+    options.SignIn.RequireConfirmedAccount = false;
+    options.Password.RequireDigit = false;
     options.Password.RequiredLength = 3;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
@@ -28,12 +29,14 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
-// 3. Repository Servisleri (BUNLAR EKSİK OLURSA HATA VERİR)
+// 3. Repository Servisleri
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
+// --- GÜNCELLENEN KISIM ---
 builder.Services.AddControllersWithViews();
+builder.Services.AddRazorPages(); // <--- EKLENDİ (Identity Sayfaları İçin Şart)
 builder.Services.AddSignalR();
-builder.Services.AddRazorPages();
+// -------------------------
 
 var app = builder.Build();
 
@@ -53,28 +56,36 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-app.UseAuthentication(); // Kimlik Doğrulama
-app.UseAuthorization();  // Yetki Kontrolü
+app.UseAuthentication();
+app.UseAuthorization();
 
-// --- İŞTE EKSİK OLAN KISIM BURASIYDI (AREA ROTASI) ---
+// Rotalar
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
-// -----------------------------------------------------
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-app.MapRazorPages();
-app.MapHub<DosyaYonetimPortali.Hubs.GeneralHub>("/general-hub");
+app.MapRazorPages(); // Bu zaten vardı ama yukarıdaki servis eklenmezse çalışmaz
+app.MapHub<GeneralHub>("/general-hub");
 
+// Otomatik Admin Oluşturma
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-    // ContextSeed sınıfını çalıştır
-    await DosyaYonetimPortali.Data.ContextSeed.SeedRolesAsync(userManager, roleManager);
+    try
+    {
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+        await DosyaYonetimPortali.Data.ContextSeed.SeedRolesAsync(userManager, roleManager);
+    }
+    catch (Exception ex)
+    {
+        // Hata olursa konsola yaz (isteğe bağlı)
+        Console.WriteLine("Roller oluşturulurken hata: " + ex.Message);
+    }
 }
+
 app.Run();
