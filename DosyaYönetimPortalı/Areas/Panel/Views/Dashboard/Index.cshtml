@@ -1,0 +1,61 @@
+﻿@{
+    ViewData["Title"] = "Kullanıcı Paneli";
+    Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
+}
+
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        👋 Hoşgeldin, <span class="text-primary font-weight-bold">@User.Identity.Name</span>
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-lg-12 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Hızlı İşlemler</h6>
+            </div>
+            <div class="card-body">
+                <p>Dosya Yönetim Portalına hoşgeldiniz. Buradan dosyalarınızı güvenle saklayabilir ve yönetebilirsiniz. Ne yapmak istersiniz?</p>
+
+                <div class="row mt-4">
+                    <div class="col-md-6 mb-3">
+                        <a href="/Admin/Folder/Index" class="btn btn-primary btn-block p-4 shadow-sm rounded-lg" style="height:100%;">
+                            <i class="fas fa-folder-open fa-3x mb-3"></i>
+                            <h4>Klasörlerim</h4>
+                            <p class="mb-0">Dosyalarına eriş ve düzenle</p>
+                        </a>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <a href="/Admin/UploadedFile/Create" class="btn btn-success btn-block p-4 shadow-sm rounded-lg" style="height:100%;">
+                            <i class="fas fa-cloud-upload-alt fa-3x mb-3"></i>
+                            <h4>Yeni Dosya Yükle</h4>
+                            <p class="mb-0">Hızlıca dosya yükle</p>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6 mb-4">
+        <div class="card bg-info text-white shadow">
+            <div class="card-body">
+                Profil Ayarları
+                <div class="text-white-50 small">Şifreni ve bilgilerini güncelle (Yakında)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card bg-secondary text-white shadow">
+            <div class="card-body">
+                Güvenli Çıkış
+                <div class="text-white-50 small">Oturumu sonlandırmak için tıkla</div>
+            </div>
+        </div>
+    </div>
+</div>

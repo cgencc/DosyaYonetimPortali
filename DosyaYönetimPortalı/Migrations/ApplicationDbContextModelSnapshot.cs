@@ -17,7 +17,7 @@ namespace DosyaYönetimPortalı.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.20")
+                .HasAnnotation("ProductVersion", "8.0.22")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -41,7 +41,11 @@ namespace DosyaYönetimPortalı.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
 
-                    b.Property<string>("FullName")
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -68,8 +72,8 @@ namespace DosyaYönetimPortalı.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("RegisterDate")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("ProfilePicture")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -296,7 +300,7 @@ namespace DosyaYönetimPortalı.Migrations
             modelBuilder.Entity("DosyaYonetimPortali.Models.Folder", b =>
                 {
                     b.HasOne("DosyaYonetimPortali.Models.ApplicationUser", "User")
-                        .WithMany("Folders")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -364,11 +368,6 @@ namespace DosyaYönetimPortalı.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("DosyaYonetimPortali.Models.ApplicationUser", b =>
-                {
-                    b.Navigation("Folders");
                 });
 
             modelBuilder.Entity("DosyaYonetimPortali.Models.Folder", b =>

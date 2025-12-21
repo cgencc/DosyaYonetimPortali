@@ -25,6 +25,7 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options => {
     options.Password.RequireUppercase = false;
     options.Password.RequireLowercase = false;
 })
+.AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // 3. Repository Servisleri (BUNLAR EKSİK OLURSA HATA VERİR)
@@ -32,6 +33,7 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
+builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
@@ -67,4 +69,12 @@ app.MapControllerRoute(
 app.MapRazorPages();
 app.MapHub<DosyaYonetimPortali.Hubs.GeneralHub>("/general-hub");
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+    // ContextSeed sınıfını çalıştır
+    await DosyaYonetimPortali.Data.ContextSeed.SeedRolesAsync(userManager, roleManager);
+}
 app.Run();

@@ -63,6 +63,15 @@
                     <span>Dosya Yükle</span>
                 </a>
             </li>
+            @if (User.IsInRole("Admin"))
+            {
+                <li class="nav-item">
+                    <a class="nav-link" href="/Admin/User/Index">
+                        <i class="fas fa-fw fa-users"></i>
+                        <span>Kullanıcı Yönetimi</span>
+                    </a>
+                </li>
+            }
 
             <li class="nav-item">
                 <a class="nav-link" href="/">

@@ -4,10 +4,10 @@ namespace DosyaYonetimPortali.Models
 {
     public class ApplicationUser : IdentityUser
     {
-        public string FullName { get; set; }
-        public DateTime RegisterDate { get; set; } = DateTime.Now;
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
 
-        // İlişkiler
-        public virtual ICollection<Folder> Folders { get; set; }
+        // Yeni eklediğimiz alan:
+        public string? ProfilePicture { get; set; } // Resim yolu (Örn: /img/users/ahmet.jpg)
     }
 }

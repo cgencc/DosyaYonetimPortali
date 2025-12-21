@@ -10,12 +10,14 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
     public class LoginModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly UserManager<ApplicationUser> _userManager; // Rol kontrolü için eklendi
         private readonly ILogger<LoginModel> _logger;
 
-        public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger)
+        public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger, UserManager<ApplicationUser> userManager)
         {
             _signInManager = signInManager;
             _logger = logger;
+            _userManager = userManager; // Dependency Injection ile aldık
         }
 
         [BindProperty]
@@ -60,10 +62,36 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
             {
                 // Giriş yaparken Email kullanıyoruz
                 var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("Kullanıcı giriş yaptı.");
+
+                    // --- ÖZEL YÖNLENDİRME KODU (BAŞLANGIÇ) ---
+
+                    // Giriş yapan kullanıcıyı bul
+                    var user = await _userManager.FindByEmailAsync(Input.Email);
+
+                    if (user != null)
+                    {
+                        // Kullanıcının rollerini getir
+                        var roles = await _userManager.GetRolesAsync(user);
+
+                        // Eğer "Admin" rolüne sahipse Admin Paneline gönder
+                        if (roles.Contains("Admin"))
+                        {
+                            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+                        }
+                        else
+                        {
+                            // Değilse (Standart User) Kullanıcı Paneline gönder
+                            return RedirectToAction("Index", "Dashboard", new { area = "Panel" });
+                        }
+                    }
+
+                    // Herhangi bir sorun olursa varsayılan yere git
                     return LocalRedirect(returnUrl);
+                    // -------------------------------------------
                 }
                 else
                 {
