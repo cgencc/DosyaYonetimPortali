@@ -1,9 +1,12 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 
-namespace DosyaYonetimPortali.Hubs
+namespace DosyaYönetimPortalı.Hubs
 {
     public class GeneralHub : Hub
     {
-        // Bu fonksiyonu şimdilik boş bırakıyoruz, tetiklemeyi Controller'dan yapacağız.
+        public async Task SendMessage(string user, string message)
+        {
+            await Clients.All.SendAsync("ReceiveMessage", user, message);
+        }
     }
 }

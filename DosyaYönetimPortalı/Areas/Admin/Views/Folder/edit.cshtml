@@ -2,8 +2,6 @@
 
 @{
     ViewData["Title"] = "Klasör Düzenle";
-
-    // Kullanıcıya göre doğru tasarımı seç
     if (User.IsInRole("Admin"))
     {
         Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";

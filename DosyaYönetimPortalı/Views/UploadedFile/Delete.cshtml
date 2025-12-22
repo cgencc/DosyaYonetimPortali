@@ -2,7 +2,6 @@
 
 @{
     ViewData["Title"] = "Dosyayı Sil";
-    // Admin ve User için doğru tasarımı seç
     if (User.IsInRole("Admin"))
     {
         Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";

@@ -11,13 +11,11 @@ namespace DosyaYonetimPortali.Models
         [Required]
         public string FileName { get; set; }
 
-        public string ContentType { get; set; } // jpg, pdf vs.
-        public double FileSize { get; set; } // KB cinsinden
-        public string FilePath { get; set; } // Sunucudaki yolu
+        public string ContentType { get; set; }
+        public double FileSize { get; set; }
+        public string FilePath { get; set; } 
 
         public DateTime UploadDate { get; set; } = DateTime.Now;
-
-        // Hangi klasörde?
         public int FolderId { get; set; }
 
         [ForeignKey("FolderId")]

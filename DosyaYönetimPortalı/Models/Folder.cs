@@ -13,14 +13,10 @@ namespace DosyaYonetimPortali.Models
         public string Name { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
-
-        // Klasör kime ait?
         public string UserId { get; set; }
 
         [ForeignKey("UserId")]
         public virtual ApplicationUser User { get; set; }
-
-        // Klasörün içindeki dosyalar
         public virtual ICollection<UploadedFile> Files { get; set; }
     }
 }

@@ -1,12 +1,10 @@
 ﻿@{
-    // Kullanıcı rolüne göre ana şablonu seç
     if (User.IsInRole("Admin"))
     {
         Layout = "/Areas/Admin/Views/Shared/_Layout.cshtml";
     }
     else
     {
-        // Kullanıcılar için senin yaptığın modern panel tasarımı
         Layout = "/Areas/Panel/Views/Shared/_Layout.cshtml";
     }
 }

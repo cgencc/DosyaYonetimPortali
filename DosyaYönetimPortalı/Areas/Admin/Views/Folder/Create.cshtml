@@ -2,8 +2,6 @@
 
 @{
     ViewData["Title"] = "Yeni Klasör Oluştur";
-
-    // Kullanıcı ADMIN ise Admin panelini, değilse KULLANICI panelini göster
     if (User.IsInRole("Admin"))
     {
         Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";

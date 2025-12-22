@@ -6,8 +6,6 @@ namespace DosyaYonetimPortali.Models
     {
         public string FirstName { get; set; }
         public string LastName { get; set; }
-
-        // Yeni eklediğimiz alan:
-        public string? ProfilePicture { get; set; } // Resim yolu (Örn: /img/users/ahmet.jpg)
+        public string? ProfilePicture { get; set; } 
     }
 }

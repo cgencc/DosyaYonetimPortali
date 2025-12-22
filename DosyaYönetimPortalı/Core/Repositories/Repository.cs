@@ -1,54 +1,69 @@
-﻿using DosyaYonetimPortali.Core.Interfaces;
+﻿using DosyaYönetimPortalı.Core.Interfaces;
 using DosyaYonetimPortali.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 
-namespace DosyaYonetimPortali.Core.Repositories
+namespace DosyaYönetimPortalı.Core.Repositories
 {
     public class Repository<T> : IRepository<T> where T : class
     {
-        private readonly ApplicationDbContext _context;
-        private readonly DbSet<T> _dbSet;
+        protected readonly ApplicationDbContext _context;
+        internal DbSet<T> dbSet;
 
         public Repository(ApplicationDbContext context)
         {
             _context = context;
-            _dbSet = _context.Set<T>();
+            this.dbSet = _context.Set<T>();
         }
 
-        public void Add(T entity)
+        public async Task<IEnumerable<T>> GetAllAsync()
         {
-            _dbSet.Add(entity);
+            return await dbSet.ToListAsync();
         }
 
-        public IEnumerable<T> Find(Expression<Func<T, bool>> predicate)
+        public async Task<T> GetByIdAsync(int id)
         {
-            return _dbSet.Where(predicate).ToList();
+            return await dbSet.FindAsync(id);
         }
 
-        public IEnumerable<T> GetAll()
+        public async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate)
         {
-            return _dbSet.ToList();
+            return await dbSet.Where(predicate).ToListAsync();
         }
 
-        public T GetById(int id)
+        public async Task AddAsync(T entity)
         {
-            return _dbSet.Find(id);
+            await dbSet.AddAsync(entity);
         }
 
-        public void Remove(T entity)
+        public async Task AddRangeAsync(IEnumerable<T> entities)
         {
-            _dbSet.Remove(entity);
-        }
-
-        public void Save()
-        {
-            _context.SaveChanges();
+            await dbSet.AddRangeAsync(entities);
         }
 
         public void Update(T entity)
         {
-            _dbSet.Update(entity);
+            dbSet.Attach(entity);
+            _context.Entry(entity).State = EntityState.Modified;
+        }
+
+        public void Remove(T entity)
+        {
+            if (_context.Entry(entity).State == EntityState.Detached)
+            {
+                dbSet.Attach(entity);
+            }
+            dbSet.Remove(entity);
+        }
+
+        public void RemoveRange(IEnumerable<T> entities)
+        {
+            dbSet.RemoveRange(entities);
+        }
+
+        public async Task SaveAsync()
+        {
+            await _context.SaveChangesAsync();
         }
     }
 }

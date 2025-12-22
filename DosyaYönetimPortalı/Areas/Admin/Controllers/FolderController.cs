@@ -1,57 +1,51 @@
-﻿using DosyaYonetimPortali.Data;
+﻿using DosyaYönetimPortalı.Core.Interfaces;
+using DosyaYönetimPortalı.Hubs;
 using DosyaYonetimPortali.Models;
+using DosyaYönetimPortalı.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using System.Linq;
-using System.Threading.Tasks;
+using Microsoft.AspNetCore.SignalR;
+using System.Security.Claims;
 
-namespace DosyaYonetimPortali.Areas.Admin.Controllers
+namespace DosyaYönetimPortalı.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize] // DİKKAT: 'Roles = "Admin"' kısmını sildik. Artık herkes girebilir.
+    [Authorize] 
     public class FolderController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly IRepository<Folder> _folderRepository;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IHubContext<GeneralHub> _hubContext;
 
-        public FolderController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        public FolderController(IRepository<Folder> folderRepository, UserManager<ApplicationUser> userManager, IHubContext<GeneralHub> hubContext)
         {
-            _context = context;
+            _folderRepository = folderRepository;
             _userManager = userManager;
+            _hubContext = hubContext;
         }
-
-        // KLASÖR LİSTELEME
         public async Task<IActionResult> Index(string userId)
         {
             var currentUserId = _userManager.GetUserId(User);
-            IQueryable<Folder> folders = _context.Folders;
-
-            // Eğer Admin giriş yapmışsa ve URL'de ?userId=... varsa O KİŞİNİN klasörlerini getir.
+            IEnumerable<Folder> folders;
             if (User.IsInRole("Admin") && !string.IsNullOrEmpty(userId))
             {
-                folders = folders.Where(f => f.UserId == userId);
-
-                // Hangi kullanıcıya bakıyoruz? Bilgisini View'a taşıyalım.
+                folders = await _folderRepository.FindAsync(f => f.UserId == userId);
                 var targetUser = await _userManager.FindByIdAsync(userId);
                 ViewBag.Title = targetUser != null ? $"{targetUser.FirstName} {targetUser.LastName} - Klasörleri" : "Kullanıcı Klasörleri";
-                ViewBag.IsAdminViewingUser = true; // View tarafında anlamak için bayrak
+                ViewBag.IsAdminViewingUser = true;
                 ViewBag.TargetUserId = userId;
             }
             else
             {
-                // Aksi halde (Admin kendi paneline girdiyse veya Normal User ise) SADECE KENDİ klasörleri.
-                folders = folders.Where(f => f.UserId == currentUserId);
+                folders = await _folderRepository.FindAsync(f => f.UserId == currentUserId);
+
                 ViewBag.Title = "Klasörlerim";
                 ViewBag.IsAdminViewingUser = false;
             }
-
-            return View(await folders.OrderByDescending(f => f.CreatedAt).ToListAsync());
+            return View(folders.OrderByDescending(f => f.CreatedAt).ToList());
         }
-
-        // YENİ KLASÖR SAYFASI
         public IActionResult Create()
         {
             return View();
@@ -62,120 +56,97 @@ namespace DosyaYonetimPortali.Areas.Admin.Controllers
         public async Task<IActionResult> Create([Bind("Id,Name,UserId")] Folder folder)
         {
             var currentUserId = _userManager.GetUserId(User);
-
-            // EĞER ADMİN İSE
+            var currentUser = await _userManager.GetUserAsync(User);
             if (User.IsInRole("Admin"))
             {
-                // Dropdown'dan birini seçmediyse (yani boş bıraktıysa), klasörü KENDİNE ata.
                 if (string.IsNullOrEmpty(folder.UserId))
                 {
                     folder.UserId = currentUserId;
                 }
-                // Eğer seçtiyse zaten folder.UserId dolu geliyor, dokunma.
             }
             else
             {
-                // Admin değilse mecburen kendine oluşturur
                 folder.UserId = currentUserId;
             }
-
-            // Validation temizliği (Hata almamak için)
+            folder.CreatedAt = DateTime.Now;
             ModelState.Remove("User");
             ModelState.Remove("Files");
             ModelState.Remove("UserId");
 
             if (ModelState.IsValid)
             {
-                _context.Add(folder);
-                await _context.SaveChangesAsync();
+                await _folderRepository.AddAsync(folder);
+                await _folderRepository.SaveAsync();
+                string notificationMsg = $"{currentUser.FirstName} {currentUser.LastName} yeni bir klasör oluşturdu: {folder.Name}";
+                await _hubContext.Clients.All.SendAsync("ReceiveMessage", currentUser.Email, notificationMsg);
+
                 return RedirectToAction(nameof(Index));
             }
-
-            // Hata olursa sayfayı tekrar doldur
             if (User.IsInRole("Admin"))
             {
                 ViewData["UserId"] = new SelectList(_userManager.Users, "Id", "Email", folder.UserId);
             }
             return View(folder);
         }
-
-        // GET: Admin/Folder/Edit/5
-        public async Task<IActionResult> Edit(int? id)
+        public async Task<IActionResult> Edit(int id)
         {
-            if (id == null) return NotFound();
-
-            var folder = await _context.Folders.FindAsync(id);
+            var folder = await _folderRepository.GetByIdAsync(id);
             if (folder == null) return NotFound();
-
-            // GÜVENLİK KONTROLÜ:
-            // Eğer kullanıcı Admin DEĞİLSE ve klasör başkasınınsa erişimi engelle
             var currentUserId = _userManager.GetUserId(User);
             if (!User.IsInRole("Admin") && folder.UserId != currentUserId)
             {
-                return Forbid(); // 403 Yetkisiz Erişim
+                return Forbid();
             }
 
             return View(folder);
         }
-
-        // POST: Admin/Folder/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, [Bind("Id,Name")] Folder folder)
         {
             if (id != folder.Id) return NotFound();
-
-            // Veritabanındaki gerçek veriyi çekelim (UserId'yi korumak için)
-            var folderInDb = await _context.Folders.FindAsync(id);
+            var folderInDb = await _folderRepository.GetByIdAsync(id);
             if (folderInDb == null) return NotFound();
-
-            // GÜVENLİK KONTROLÜ (Tekrar):
             var currentUserId = _userManager.GetUserId(User);
             if (!User.IsInRole("Admin") && folderInDb.UserId != currentUserId)
             {
                 return Forbid();
             }
+            ModelState.Remove("User");
+            ModelState.Remove("Files");
+            ModelState.Remove("UserId");
 
             if (ModelState.IsValid)
             {
                 try
                 {
-                    // Sadece ismini güncelle, sahibini (UserId) değiştirme!
                     folderInDb.Name = folder.Name;
 
-                    _context.Update(folderInDb);
-                    await _context.SaveChangesAsync();
+                    _folderRepository.Update(folderInDb);
+                    await _folderRepository.SaveAsync();
                 }
-                catch (DbUpdateConcurrencyException)
+                catch (Exception)
                 {
-                    if (!_context.Folders.Any(e => e.Id == folder.Id)) return NotFound();
+                    if (await _folderRepository.GetByIdAsync(id) == null) return NotFound();
                     else throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
             return View(folder);
         }
-        // SİLME İŞLEMİ
-        public async Task<IActionResult> Delete(int? id)
+        public async Task<IActionResult> Delete(int id)
         {
-            if (id == null) return NotFound();
-
-            var folder = await _context.Folders.FindAsync(id);
+            var folder = await _folderRepository.GetByIdAsync(id);
             if (folder == null) return NotFound();
-
-            // Başkasının klasörünü silmeye çalışıyorsa engelle (Admin hariç)
             var userId = _userManager.GetUserId(User);
             if (!User.IsInRole("Admin") && folder.UserId != userId)
             {
-                return Forbid(); // Erişim engellendi
+                return Forbid();
             }
 
-            // Klasörü ve içindeki dosyaları veritabanından sil
-            var files = _context.UploadedFiles.Where(f => f.FolderId == id);
-            _context.UploadedFiles.RemoveRange(files);
-            _context.Folders.Remove(folder);
+            _folderRepository.Remove(folder);
+            await _folderRepository.SaveAsync();
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
     }

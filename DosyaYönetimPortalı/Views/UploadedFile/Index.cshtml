@@ -1,7 +1,6 @@
 ﻿@model IEnumerable<DosyaYonetimPortali.Models.UploadedFile>
 @{
     ViewData["Title"] = "Dosyalar";
-    // FORCE USER LAYOUT
     Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
 }
 
@@ -46,7 +45,7 @@
                             <tr>
                                 <td>
                                     <i class="fas fa-file mr-2 text-secondary"></i>
-                                    @* GUID kısmını kesip sadece orijinal ismini gösterir *@
+                                    @* *@
                                     @item.FileName.Split('_').Last()
                                 </td>
                                 <td>
@@ -57,7 +56,7 @@
                                 </td>
                                 <td>@item.UploadDate.ToShortDateString()</td>
                                 <td>
-                                    @* DÜZELTME 2: İndirme işlemi için Controller'daki Download metodunu kullandık (Daha güvenli) *@
+                                    @*  *@
                                     <a asp-area="" asp-controller="UploadedFile" asp-action="Download" asp-route-id="@item.Id" class="btn btn-info btn-sm btn-circle" title="İndir">
                                         <i class="fas fa-download"></i>
                                     </a>

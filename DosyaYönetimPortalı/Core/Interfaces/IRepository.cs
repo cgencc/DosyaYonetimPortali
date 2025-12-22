@@ -1,29 +1,21 @@
 ﻿using System.Linq.Expressions;
 
-namespace DosyaYonetimPortali.Core.Interfaces
+namespace DosyaYönetimPortalı.Core.Interfaces
 {
-    // T: Üzerinde çalışacağımız tablo (Folder, UploadedFile vs.)
     public interface IRepository<T> where T : class
     {
-        // Tüm kayıtları getir
-        IEnumerable<T> GetAll();
+        Task<IEnumerable<T>> GetAllAsync();
+        Task<T> GetByIdAsync(int id);
+        Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate);
 
-        // Şarta göre kayıtları getir (Örn: Sadece bana ait klasörler)
-        IEnumerable<T> Find(Expression<Func<T, bool>> predicate);
+        Task AddAsync(T entity);
+        Task AddRangeAsync(IEnumerable<T> entities);
 
-        // Tek bir kayıt getir (ID'ye göre)
-        T GetById(int id);
-
-        // Ekleme
-        void Add(T entity);
-
-        // Silme
-        void Remove(T entity);
-
-        // Güncelleme
         void Update(T entity);
 
-        // Değişiklikleri kaydet
-        void Save();
+        void Remove(T entity);
+        void RemoveRange(IEnumerable<T> entities);
+
+        Task SaveAsync();
     }
 }

@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 namespace DosyaYönetimPortalı.Controllers
 {
-    [Authorize] // Sadece giriş yapmış olması yeterli
+    [Authorize]
     public class UploadedFileController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -27,47 +27,34 @@ namespace DosyaYönetimPortalı.Controllers
             _env = env;
             _userManager = userManager;
         }
-
-        // DOSYA LİSTESİ (Bir klasörün içindeki dosyalar)
-        public async Task<IActionResult> Index(int? id) // id = FolderId
+        public async Task<IActionResult> Index(int? id)
         {
             var userId = _userManager.GetUserId(User);
             var query = _context.UploadedFiles.Include(f => f.Folder).AsQueryable();
-
-            // Eğer belirli bir klasöre tıklandıysa filtrele
             if (id.HasValue)
             {
                 query = query.Where(f => f.FolderId == id);
-
-                // Güvenlik: Kullanıcı başkasının klasörüne URL'den girmesin
                 var folder = await _context.Folders.FindAsync(id);
                 if (folder != null && !User.IsInRole("Admin") && folder.UserId != userId)
                 {
-                    return RedirectToAction("Index", "Folder"); // Yetkisiz giriş, geri at
+                    return RedirectToAction("Index", "Folder");
                 }
             }
             else if (!User.IsInRole("Admin"))
             {
-                // Klasör seçilmediyse sadece kendi dosyalarımı göster
                 query = query.Where(f => f.Folder.UserId == userId);
             }
 
             return View(await query.ToListAsync());
         }
-        // GET: UploadedFile/Create
         public IActionResult Create()
         {
             var currentUserId = _userManager.GetUserId(User);
-
-            // Eğer ADMIN ise
             if (User.IsInRole("Admin"))
             {
-                // 1. ADIM: Önce veriyi veritabanından HAM olarak çek (SQL tarafı)
                 var rawFolders = _context.Folders
                     .Include(f => f.User)
-                    .ToList(); // <--- İŞTE KRİTİK NOKTA BURASI (Veriyi hafızaya aldık)
-
-                // 2. ADIM: İsimlendirmeyi C# tarafında yap (Memory tarafı)
+                    .ToList();
                 var allFolders = rawFolders.Select(f => new
                 {
                     Id = f.Id,
@@ -88,7 +75,6 @@ namespace DosyaYönetimPortalı.Controllers
             }
             else
             {
-                // Normal Kullanıcı ise (Burası zaten çalışıyordu ama garanti olsun)
                 var userFolders = _context.Folders
                     .Where(f => f.UserId == currentUserId)
                     .ToList();
@@ -111,7 +97,6 @@ namespace DosyaYönetimPortalı.Controllers
         {
             if (file != null)
             {
-                // 1. Dosyayı Sunucuya Kaydet
                 string uniqueName = Guid.NewGuid().ToString() + "_" + file.FileName;
                 string path = Path.Combine(_env.WebRootPath, "uploads", uniqueName);
 
@@ -119,47 +104,34 @@ namespace DosyaYönetimPortalı.Controllers
                 {
                     await file.CopyToAsync(stream);
                 }
-
-                // 2. Veritabanı Bilgilerini Hazırla
                 uploadedFile.FileName = uniqueName;
                 uploadedFile.ContentType = file.ContentType;
                 uploadedFile.FileSize = file.Length;
                 uploadedFile.UploadDate = DateTime.Now;
-
-                // --- İŞTE HATAYI ÇÖZEN KOD BURASI ---
                 uploadedFile.FilePath = "/uploads/" + uniqueName;
-                // ------------------------------------
 
                 _context.Add(uploadedFile);
                 await _context.SaveChangesAsync();
 
                 return RedirectToAction(nameof(Index), new { id = uploadedFile.FolderId });
             }
-
-            // Hata olursa formu tekrar doldur
             var userId = _userManager.GetUserId(User);
             var folders = User.IsInRole("Admin") ? _context.Folders : _context.Folders.Where(f => f.UserId == userId);
             ViewBag.FolderId = new SelectList(folders, "Id", "Name", uploadedFile.FolderId);
 
             return View(uploadedFile);
         }
-
-        // Dosya İndirme
         public async Task<IActionResult> Download(int id)
         {
             var file = await _context.UploadedFiles.Include(f => f.Folder).FirstOrDefaultAsync(x => x.Id == id);
             if (file == null) return NotFound();
-
-            // Yetki Kontrolü
             var userId = _userManager.GetUserId(User);
             if (!User.IsInRole("Admin") && file.Folder.UserId != userId) return Forbid();
 
             string path = Path.Combine(_env.WebRootPath, "uploads", file.FileName);
             byte[] fileBytes = await System.IO.File.ReadAllBytesAsync(path);
-            return File(fileBytes, "application/octet-stream", file.FileName); // Orijinal ismini indirirken kullan
+            return File(fileBytes, "application/octet-stream", file.FileName);
         }
-
-        // GET: UploadedFile/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null) return NotFound();
@@ -169,19 +141,14 @@ namespace DosyaYönetimPortalı.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (uploadedFile == null) return NotFound();
-
-            // GÜVENLİK KONTROLÜ:
-            // Admin değilse VE dosya başkasının klasöründeyse silme sayfasına girmesin
             var userId = _userManager.GetUserId(User);
             if (!User.IsInRole("Admin") && uploadedFile.Folder.UserId != userId)
             {
-                return Forbid(); // 403 Hatası
+                return Forbid(); 
             }
 
             return View(uploadedFile);
         }
-
-        // POST: UploadedFile/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
@@ -191,26 +158,18 @@ namespace DosyaYönetimPortalı.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (uploadedFile == null) return NotFound();
-
-            // GÜVENLİK KONTROLÜ (Tekrar):
             var userId = _userManager.GetUserId(User);
             if (!User.IsInRole("Admin") && uploadedFile.Folder.UserId != userId)
             {
                 return Forbid();
             }
-
-            // 1. FİZİKSEL DOSYAYI SİL (Sunucudan Yer Açmak İçin)
             string path = Path.Combine(_env.WebRootPath, "uploads", uploadedFile.FileName);
             if (System.IO.File.Exists(path))
             {
                 System.IO.File.Delete(path);
             }
-
-            // 2. VERİTABANINDAN SİL
             _context.UploadedFiles.Remove(uploadedFile);
             await _context.SaveChangesAsync();
-
-            // İşlem bitince dosya listesine geri dön
             return RedirectToAction(nameof(Index), new { id = uploadedFile.FolderId });
         }
     }
