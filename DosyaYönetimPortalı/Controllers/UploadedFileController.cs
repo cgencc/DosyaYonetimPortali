@@ -56,6 +56,7 @@ namespace DosyaYönetimPortalı.Controllers
         }
 
         // DOSYA YÜKLEME SAYFASI
+        // DOSYA YÜKLEME SAYFASI
         public IActionResult Create()
         {
             var userId = _userManager.GetUserId(User);
@@ -71,7 +72,11 @@ namespace DosyaYönetimPortalı.Controllers
             if (!folders.Any())
             {
                 TempData["Message"] = "Dosya yüklemeden önce bir klasör oluşturmalısınız.";
-                return RedirectToAction("Create", "Folder");
+
+                // --- HATAYI DÜZELTEN KISIM BURASI ---
+                // Seni "Admin" panelindeki klasör oluşturma sayfasına yönlendiriyoruz
+                return RedirectToAction("Create", "Folder", new { area = "Admin" });
+                // -------------------------------------
             }
 
             ViewBag.FolderId = new SelectList(folders, "Id", "Name");
