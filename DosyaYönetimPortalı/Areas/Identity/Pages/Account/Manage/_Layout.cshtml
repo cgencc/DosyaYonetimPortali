@@ -1,25 +1,28 @@
 ﻿@{
-    if (ViewData.TryGetValue("ParentLayout", out var parentLayout) && parentLayout !=  null)
+    // Kullanıcı rolüne göre ana şablonu seç
+    if (User.IsInRole("Admin"))
     {
-        Layout = parentLayout.ToString();
+        Layout = "/Areas/Admin/Views/Shared/_Layout.cshtml";
     }
     else
     {
-        Layout = "/Areas/Identity/Pages/_Layout.cshtml";
+        // Kullanıcılar için senin yaptığın modern panel tasarımı
+        Layout = "/Areas/Panel/Views/Shared/_Layout.cshtml";
     }
 }
 
-<h1>Manage your account</h1>
-
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
-            <partial name="_ManageNav" />
-        </div>
-        <div class="col-md-9">
-            @RenderBody()
+<div class="row">
+    <div class="col-md-3">
+        <partial name="_ManageNav" />
+    </div>
+    <div class="col-md-9">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Hesap Ayarları</h6>
+            </div>
+            <div class="card-body">
+                @RenderBody()
+            </div>
         </div>
     </div>
 </div>

@@ -1,0 +1,60 @@
+﻿@model DosyaYonetimPortali.Models.ApplicationUser
+@{
+    ViewData["Title"] = "Kullanıcı Detayı";
+}
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Kullanıcı Bilgileri</h6>
+            </div>
+            <div class="card-body text-center">
+                <img src="@(Model.ProfilePicture ?? "/img/undraw_profile.svg")" class="rounded-circle img-thumbnail mb-4" style="width: 150px; height: 150px; object-fit: cover;">
+                <h4>@Model.FirstName @Model.LastName</h4>
+                <p class="text-muted">@Model.Email</p>
+                <hr>
+                <div class="row text-left">
+                    <div class="col-6 font-weight-bold">Telefon:</div>
+                    <div class="col-6">@(Model.PhoneNumber ?? "Belirtilmemiş")</div>
+
+                    <div class="col-6 font-weight-bold">Kullanıcı ID:</div>
+                    <div class="col-6 small">@Model.Id</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-success">Sistem İstatistikleri</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <div class="card border-left-primary shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam Klasör</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.FolderCount</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <div class="card border-left-success shadow h-100 py-2">
+                            <div class="card-body">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Toplam Dosya</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.FileCount</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> Bu kullanıcıyı silerseniz, yukarıdaki <strong>tüm klasör ve dosyalar</strong> kalıcı olarak silinecektir.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>

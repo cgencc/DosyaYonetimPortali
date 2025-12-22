@@ -2,130 +2,135 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using DosyaYonetimPortali.Core.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using DosyaYonetimPortali.Data;
 using DosyaYonetimPortali.Models;
-using Microsoft.AspNetCore.SignalR; // SignalR Kütüphanesi
-using DosyaYonetimPortali.Hubs;     // Hub Klasörü
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace DosyaYonetimPortali.Areas.Admin.Controllers
 {
     [Area("Admin")]
-    [Authorize]
+    [Authorize] // Sadece giriş yapmış olması yeterli
     public class UploadedFileController : Controller
     {
-        private readonly IRepository<UploadedFile> _fileRepository;
-        private readonly IRepository<Folder> _folderRepository;
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
-        private readonly IHubContext<GeneralHub> _hubContext; // 1. SignalR Bağlantısı
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public UploadedFileController(
-            IRepository<UploadedFile> fileRepository,
-            IRepository<Folder> folderRepository,
-            UserManager<ApplicationUser> userManager,
-            IWebHostEnvironment env,
-            IHubContext<GeneralHub> hubContext) // 2. Constructor'a ekledik
+        public UploadedFileController(ApplicationDbContext context, IWebHostEnvironment env, UserManager<ApplicationUser> userManager)
         {
-            _fileRepository = fileRepository;
-            _folderRepository = folderRepository;
-            _userManager = userManager;
+            _context = context;
             _env = env;
-            _hubContext = hubContext; // 3. Atamasını yaptık
+            _userManager = userManager;
         }
 
-        // 1. Bir klasörün içindeki dosyaları listele
-        public IActionResult Index(int folderId)
+        // DOSYA LİSTESİ (Bir klasörün içindeki dosyalar)
+        public async Task<IActionResult> Index(int? id) // id = FolderId
         {
-            var folder = _folderRepository.GetById(folderId);
-            if (folder == null) return NotFound();
+            var userId = _userManager.GetUserId(User);
+            var query = _context.UploadedFiles.Include(f => f.Folder).AsQueryable();
 
-            ViewBag.FolderName = folder.Name;
-            ViewBag.FolderId = folderId;
+            // Eğer belirli bir klasöre tıklandıysa filtrele
+            if (id.HasValue)
+            {
+                query = query.Where(f => f.FolderId == id);
 
-            var files = _fileRepository.Find(x => x.FolderId == folderId).OrderByDescending(x => x.UploadDate);
-            return View(files);
+                // Güvenlik: Kullanıcı başkasının klasörüne URL'den girmesin
+                var folder = await _context.Folders.FindAsync(id);
+                if (folder != null && !User.IsInRole("Admin") && folder.UserId != userId)
+                {
+                    return RedirectToAction("Index", "Folder"); // Yetkisiz giriş, geri at
+                }
+            }
+            else if (!User.IsInRole("Admin"))
+            {
+                // Klasör seçilmediyse sadece kendi dosyalarımı göster
+                query = query.Where(f => f.Folder.UserId == userId);
+            }
+
+            return View(await query.ToListAsync());
         }
 
-        // 2. Dosya Yükleme Sayfası
-        public async Task<IActionResult> Create(int? folderId)
+        // DOSYA YÜKLEME SAYFASI
+        public IActionResult Create()
         {
-            var user = await _userManager.GetUserAsync(User);
-            var folders = _folderRepository.Find(x => x.UserId == user.Id);
+            var userId = _userManager.GetUserId(User);
+            IQueryable<Folder> folders = _context.Folders;
 
-            ViewBag.Folders = new SelectList(folders, "Id", "Name", folderId);
+            // Dropdown'da sadece KENDİ klasörleri çıksın
+            if (!User.IsInRole("Admin"))
+            {
+                folders = folders.Where(f => f.UserId == userId);
+            }
+
+            // Eğer hiç klasörü yoksa önce klasör oluşturmaya gönder
+            if (!folders.Any())
+            {
+                TempData["Message"] = "Dosya yüklemeden önce bir klasör oluşturmalısınız.";
+                return RedirectToAction("Create", "Folder");
+            }
+
+            ViewBag.FolderId = new SelectList(folders, "Id", "Name");
             return View();
         }
 
-        // 3. Dosya Yükleme İşlemi (POST)
         [HttpPost]
-        public async Task<IActionResult> Create(UploadedFile model, IFormFile file)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(UploadedFile uploadedFile, IFormFile file)
         {
-            ModelState.Remove("Folder");
-            ModelState.Remove("FilePath");
-            ModelState.Remove("FileName");
-            ModelState.Remove("ContentType");
-
-            if (file != null && ModelState.IsValid)
+            if (file != null)
             {
+                // 1. Dosyayı Sunucuya Kaydet
                 string uniqueName = Guid.NewGuid().ToString() + "_" + file.FileName;
-                string uploadFolder = Path.Combine(_env.WebRootPath, "uploads");
-                if (!Directory.Exists(uploadFolder)) Directory.CreateDirectory(uploadFolder);
+                string path = Path.Combine(_env.WebRootPath, "uploads", uniqueName);
 
-                string filePath = Path.Combine(uploadFolder, uniqueName);
-
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                using (var stream = new FileStream(path, FileMode.Create))
                 {
                     await file.CopyToAsync(stream);
                 }
 
-                model.FileName = file.FileName;
-                model.FilePath = "/uploads/" + uniqueName;
-                model.ContentType = file.ContentType;
-                model.FileSize = Math.Round((double)file.Length / 1024, 2);
-                model.UploadDate = DateTime.Now;
+                // 2. Veritabanı Bilgilerini Hazırla
+                uploadedFile.FileName = uniqueName;
+                uploadedFile.ContentType = file.ContentType;
+                uploadedFile.FileSize = file.Length;
+                uploadedFile.UploadDate = DateTime.Now;
 
-                _fileRepository.Add(model);
-                _fileRepository.Save();
+                // --- İŞTE HATAYI ÇÖZEN KOD BURASI ---
+                uploadedFile.FilePath = "/uploads/" + uniqueName;
+                // ------------------------------------
 
-                // --- SIGNALR TETİKLEME (YÜKLEME) ---
-                // Veritabanındaki toplam dosya sayısını alıp anlık gönderiyoruz
-                var totalFileCount = _fileRepository.GetAll().Count();
-                await _hubContext.Clients.All.SendAsync("ReceiveFileCount", totalFileCount);
-                // -----------------------------------
+                _context.Add(uploadedFile);
+                await _context.SaveChangesAsync();
 
-                return RedirectToAction("Index", new { folderId = model.FolderId });
+                return RedirectToAction(nameof(Index), new { id = uploadedFile.FolderId });
             }
 
-            var user = await _userManager.GetUserAsync(User);
-            ViewBag.Folders = new SelectList(_folderRepository.Find(x => x.UserId == user.Id), "Id", "Name", model.FolderId);
-            return View(model);
+            // Hata olursa formu tekrar doldur
+            var userId = _userManager.GetUserId(User);
+            var folders = User.IsInRole("Admin") ? _context.Folders : _context.Folders.Where(f => f.UserId == userId);
+            ViewBag.FolderId = new SelectList(folders, "Id", "Name", uploadedFile.FolderId);
+
+            return View(uploadedFile);
         }
 
-        // 4. Dosya Silme (Burası Async oldu çünkü SignalR bekleyeceğiz)
-        public async Task<IActionResult> Delete(int id)
+        // Dosya İndirme
+        public async Task<IActionResult> Download(int id)
         {
-            var file = _fileRepository.GetById(id);
-            if (file != null)
-            {
-                string fullPath = Path.Combine(_env.WebRootPath, file.FilePath.TrimStart('/'));
-                if (System.IO.File.Exists(fullPath))
-                {
-                    System.IO.File.Delete(fullPath);
-                }
+            var file = await _context.UploadedFiles.Include(f => f.Folder).FirstOrDefaultAsync(x => x.Id == id);
+            if (file == null) return NotFound();
 
-                int folderId = file.FolderId;
-                _fileRepository.Remove(file);
-                _fileRepository.Save();
+            // Yetki Kontrolü
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Admin") && file.Folder.UserId != userId) return Forbid();
 
-                // --- SIGNALR TETİKLEME (SİLME) ---
-                // Silince de sayaç düşsün diye buraya da ekledik
-                var totalFileCount = _fileRepository.GetAll().Count();
-                await _hubContext.Clients.All.SendAsync("ReceiveFileCount", totalFileCount);
-                // --------------------------------
-
-                return RedirectToAction("Index", new { folderId = folderId });
-            }
-            return RedirectToAction("Index", "Folder");
+            string path = Path.Combine(_env.WebRootPath, "uploads", file.FileName);
+            byte[] fileBytes = await System.IO.File.ReadAllBytesAsync(path);
+            return File(fileBytes, "application/octet-stream", file.FileName); // Orijinal ismini indirirken kullan
         }
     }
 }

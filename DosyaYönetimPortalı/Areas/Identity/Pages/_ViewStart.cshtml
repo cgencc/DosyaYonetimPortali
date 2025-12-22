@@ -1,3 +1,12 @@
 ﻿@{
-    Layout = "/Views/Shared/_Layout.cshtml";
+    // Burası genelde boştur veya Layout tanımlar.
+    // Biz Manage/_Layout içinde mantığı kurduğumuz için burayı Admin/User ayrımına göre ayarlayalım.
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "/Areas/Admin/Views/Shared/_Layout.cshtml";
+    }
+    else
+    {
+        Layout = "/Areas/Panel/Views/Shared/_Layout.cshtml";
+    }
 }

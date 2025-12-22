@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using DosyaYonetimPortali.Models;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace DosyaYonetimPortali.Data
 {
@@ -8,29 +10,41 @@ namespace DosyaYonetimPortali.Data
         public static async Task SeedRolesAsync(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
         {
             // 1. Rolleri Oluştur (Yoksa)
-            await roleManager.CreateAsync(new IdentityRole("Admin"));
-            await roleManager.CreateAsync(new IdentityRole("User"));
+            if (!await roleManager.RoleExistsAsync("Admin"))
+                await roleManager.CreateAsync(new IdentityRole("Admin"));
 
-            // 2. Süper Admin Kullanıcısını Oluştur (Yoksa)
-            var defaultUser = new ApplicationUser
-            {
-                UserName = "admin@admin.com",
-                Email = "admin@admin.com",
-                FirstName = "Süper",
-                LastName = "Admin",
-                EmailConfirmed = true,
-                PhoneNumberConfirmed = true
-            };
+            if (!await roleManager.RoleExistsAsync("User"))
+                await roleManager.CreateAsync(new IdentityRole("User"));
 
-            if (userManager.Users.All(u => u.Id != defaultUser.Id))
+            // 2. Admin kullanıcısını bul
+            var adminUser = await userManager.FindByEmailAsync("admin@admin.com");
+
+            // Eğer Admin yoksa sıfırdan oluştur
+            if (adminUser == null)
             {
-                var user = await userManager.FindByEmailAsync(defaultUser.Email);
-                if (user == null)
+                adminUser = new ApplicationUser
                 {
-                    await userManager.CreateAsync(defaultUser, "123"); // Şifresi: 123
-                    await userManager.AddToRoleAsync(defaultUser, "Admin"); // Ona Admin yetkisi ver
-                    await userManager.AddToRoleAsync(defaultUser, "User");
-                }
+                    UserName = "admin@admin.com",
+                    Email = "admin@admin.com",
+                    FirstName = "Süper",
+                    LastName = "Admin",
+                    EmailConfirmed = true,
+                    PhoneNumberConfirmed = true,
+                    ProfilePicture = "/img/undraw_profile.svg"
+                };
+                await userManager.CreateAsync(adminUser, "123456");
+            }
+
+            // 3. BURASI ÇOK ÖNEMLİ: Kullanıcı var olsa bile Admin Yetkisi yoksa VER!
+            if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+            {
+                await userManager.AddToRoleAsync(adminUser, "Admin");
+            }
+
+            // İstersen User yetkisi de ver (Normal panel özelliklerini de görsün diye)
+            if (!await userManager.IsInRoleAsync(adminUser, "User"))
+            {
+                await userManager.AddToRoleAsync(adminUser, "User");
             }
         }
     }

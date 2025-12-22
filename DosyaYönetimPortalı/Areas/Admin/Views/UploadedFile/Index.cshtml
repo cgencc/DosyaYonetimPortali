@@ -1,72 +1,85 @@
 ﻿@model IEnumerable<DosyaYonetimPortali.Models.UploadedFile>
 @{
-    ViewData["Title"] = ViewBag.FolderName + " Dosyaları";
-    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Dosyalar";
+    // FORCE USER LAYOUT
+    Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
 }
 
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">📄 Dosyalar</h1>
+
+    <a href="/Admin/UploadedFile/Create" class="btn btn-primary btn-icon-split shadow-sm">
+        <span class="icon text-white-50">
+            <i class="fas fa-upload"></i>
+        </span>
+        <span class="text">Yeni Dosya Yükle</span>
+    </a>
+</div>
+
 <div class="card shadow mb-4">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <h6 class="m-0 font-weight-bold text-primary">📂 @ViewBag.FolderName Klasörü</h6>
-        <div>
-            <a href="/Admin/Folder/Index" class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left"></i> Geri Dön
-            </a>
-            <a href="/Admin/UploadedFile/Create?folderId=@ViewBag.FolderId" class="btn btn-primary btn-sm">
-                <i class="fas fa-upload"></i> Dosya Yükle
-            </a>
-        </div>
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Bu Klasördeki Dosyalar</h6>
     </div>
     <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-bordered" width="100%" cellspacing="0">
-                <thead>
-                    <tr>
-                        <th>Dosya Adı</th>
-                        <th>Boyut</th>
-                        <th>Tarih</th>
-                        <th>İşlemler</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model)
-                    {
+        @if (!Model.Any())
+        {
+            <div class="text-center p-5">
+                <img src="/img/undraw_posting_photo.svg" style="width: 150px; margin-bottom: 20px; opacity: 0.5;" />
+                <p class="lead text-gray-500">Bu klasörde henüz dosya yok.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="dataTable" width="100%" cellspacing="0">
+                    <thead class="thead-light">
                         <tr>
-                            <td>
-                                @if (item.ContentType.Contains("image"))
-                                {
-                                    <i class="fas fa-image text-info"></i>
-                                }
-                                else if (item.ContentType.Contains("pdf"))
-                                {
-
-                                    <i class="fas fa-file-pdf text-danger"></i>
-                                }
-                                else
-                                {
-
-                                    <i class="fas fa-file text-secondary"></i>
-                                }
-
-                                <a href="@item.FilePath" target="_blank">@item.FileName</a>
-                            </td>
-                            <td>@item.FileSize KB</td>
-                            <td>@item.UploadDate.ToString("dd.MM.yyyy HH:mm")</td>
-                            <td>
-                                <a href="@item.FilePath" download class="btn btn-success btn-sm">
-                                    <i class="fas fa-download"></i> İndir
-                                </a>
-                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm" onclick="return confirm('Bu dosyayı silmek istediğine emin misin?');">
-                                    <i class="fas fa-trash"></i> Sil
-                                </a>
-                            </td>
+                            <th>Dosya Adı</th>
+                            <th>Boyut</th>
+                            <th>Tarih</th>
+                            <th>İşlemler</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-            @if (!Model.Any())
-            {
-                <div class="alert alert-info">Bu klasörde henüz dosya yok.</div>
-            }
-        </div>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <i class="fas fa-file mr-2 text-secondary"></i>
+                                    @item.FileName.Split('_').Last()
+                                </td>
+                                <td>
+                                    @{
+                                        double sizeInMb = (double)item.FileSize / (1024 * 1024);
+                                    }
+                                    @sizeInMb.ToString("0.00") MB
+                                </td>
+                                <td>@item.UploadDate.ToShortDateString()</td>
+                                <td>
+                                    <a href="@item.FilePath" target="_blank" class="btn btn-info btn-sm btn-circle" title="Görüntüle/İndir">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </div>
+</div>
+
+<div class="mt-3">
+    @if (User.IsInRole("Admin"))
+    {
+        <a href="/Admin/Folder/Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Klasörlere Dön
+        </a>
+    }
+    else
+    {
+        <a href="/Admin/Folder/Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Klasörlerime Dön
+        </a>
+    }
 </div>

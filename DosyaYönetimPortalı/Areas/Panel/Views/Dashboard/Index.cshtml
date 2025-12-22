@@ -16,7 +16,7 @@
                 <h6 class="m-0 font-weight-bold text-primary">Hızlı İşlemler</h6>
             </div>
             <div class="card-body">
-                <p>Dosya Yönetim Portalına hoşgeldiniz. Buradan dosyalarınızı güvenle saklayabilir ve yönetebilirsiniz. Ne yapmak istersiniz?</p>
+                <p>Dosya Paneline hoşgeldiniz. Buradan dosyalarınızı güvenle saklayabilir ve yönetebilirsiniz. Ne yapmak istersiniz?</p>
 
                 <div class="row mt-4">
                     <div class="col-md-6 mb-3">
@@ -42,20 +42,43 @@
 </div>
 
 <div class="row">
+
     <div class="col-lg-6 mb-4">
-        <div class="card bg-info text-white shadow">
+        <a asp-area="Identity" asp-page="/Account/Manage/Index" style="text-decoration:none;">
+            <div class="card bg-info text-white shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-white text-uppercase mb-1">Hesap</div>
+                            <div class="h5 mb-0 font-weight-bold text-white">Profil Ayarları</div>
+                            <div class="text-white-50 small mt-2">Şifreni, resmini ve bilgilerini güncelle</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-cog fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-lg-6 mb-4">
+        <form id="logoutFormPanel" class="form-inline" asp-area="Identity" asp-page="/Account/Logout" method="post" style="display:none"></form>
+
+        <div class="card bg-secondary text-white shadow h-100 py-2" style="cursor:pointer;" onclick="document.getElementById('logoutFormPanel').submit();">
             <div class="card-body">
-                Profil Ayarları
-                <div class="text-white-50 small">Şifreni ve bilgilerini güncelle (Yakında)</div>
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-white text-uppercase mb-1">Oturum</div>
+                        <div class="h5 mb-0 font-weight-bold text-white">Güvenli Çıkış</div>
+                        <div class="text-white-50 small mt-2">Oturumu sonlandır ve ana sayfaya dön</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-sign-out-alt fa-2x text-white-50"></i>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-lg-6 mb-4">
-        <div class="card bg-secondary text-white shadow">
-            <div class="card-body">
-                Güvenli Çıkış
-                <div class="text-white-50 small">Oturumu sonlandırmak için tıkla</div>
-            </div>
-        </div>
-    </div>
+
 </div>

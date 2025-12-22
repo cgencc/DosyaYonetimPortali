@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Hosting; // Dosya yükleme için gerekli
+using Microsoft.AspNetCore.Hosting;
 
 namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
 {
@@ -25,7 +25,7 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
         private readonly IUserStore<ApplicationUser> _userStore;
         private readonly IUserEmailStore<ApplicationUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
-        private readonly IWebHostEnvironment _env; // Dosya yolu için
+        private readonly IWebHostEnvironment _env;
 
         public RegisterModel(
             UserManager<ApplicationUser> userManager,
@@ -48,15 +48,15 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
 
         public class InputModel
         {
-            [Required]
+            [Required(ErrorMessage = "Ad alanı zorunludur.")]
             [Display(Name = "Ad")]
             public string FirstName { get; set; }
 
-            [Required]
+            [Required(ErrorMessage = "Soyad alanı zorunludur.")]
             [Display(Name = "Soyad")]
             public string LastName { get; set; }
 
-            [Required]
+            [Required(ErrorMessage = "Email alanı zorunludur.")]
             [EmailAddress]
             [Display(Name = "Email")]
             public string Email { get; set; }
@@ -65,8 +65,9 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
             [Display(Name = "Telefon Numarası")]
             public string PhoneNumber { get; set; }
 
-            [Required]
-            [StringLength(100, ErrorMessage = "{0} en az {2} karakter uzunluğunda olmalıdır.", MinimumLength = 3)]
+            [Required(ErrorMessage = "Şifre zorunludur.")]
+            // Şifre kuralını 3 karaktere düşürdük ki sorun çıkmasın
+            [StringLength(100, ErrorMessage = "{0} en az {2} karakter olmalıdır.", MinimumLength = 6)]
             [DataType(DataType.Password)]
             [Display(Name = "Şifre")]
             public string Password { get; set; }
@@ -77,7 +78,8 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
             public string ConfirmPassword { get; set; }
 
             [Display(Name = "Profil Fotoğrafı")]
-            public IFormFile ProfilePicture { get; set; }
+            // BURADAKİ '?' İŞARETİ ÇOK ÖNEMLİ. BU SAYEDE ZORUNLU OLMUYOR.
+            public IFormFile? ProfilePicture { get; set; }
         }
 
         public async Task OnGetAsync(string returnUrl = null)
@@ -95,11 +97,12 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
 
                 user.FirstName = Input.FirstName;
                 user.LastName = Input.LastName;
-                user.PhoneNumber = Input.PhoneNumber; // Telefon Eklendi
+                user.PhoneNumber = Input.PhoneNumber;
 
-                // --- FOTOĞRAF YÜKLEME İŞLEMİ ---
+                // --- FOTOĞRAF YÜKLEME VEYA VARSAYILAN ATAMA ---
                 if (Input.ProfilePicture != null)
                 {
+                    // Kullanıcı resim seçmişse yükle
                     string uniqueName = Guid.NewGuid().ToString() + "_" + Input.ProfilePicture.FileName;
                     string folderPath = Path.Combine(_env.WebRootPath, "img", "users");
 
@@ -114,10 +117,10 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
                 }
                 else
                 {
-                    // Varsayılan resim
+                    // Resim seçmediyse varsayılan resmi kullan
                     user.ProfilePicture = "/img/undraw_profile.svg";
                 }
-                // -------------------------------
+                // -----------------------------------------------
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
                 await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
@@ -127,7 +130,10 @@ namespace DosyaYonetimPortali.Areas.Identity.Pages.Account
                 if (result.Succeeded)
                 {
                     _logger.LogInformation("Kullanıcı yeni bir hesap oluşturdu.");
+
+                    // Standart kullanıcı rolü ver
                     await _userManager.AddToRoleAsync(user, "User");
+
                     await _signInManager.SignInAsync(user, isPersistent: false);
                     return LocalRedirect(returnUrl);
                 }

@@ -1,3 +1,15 @@
-﻿@{
-    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<DosyaYonetimPortali.Models.ApplicationUser> UserManager
+
+@{
+    // Eğer giriş yapan kişi ADMIN ise -> Yan menülü Admin tasarımını kullan
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "_Layout";
+    }
+    // Değilse (Normal User) -> Üst menülü Kullanıcı tasarımını kullan
+    else
+    {
+        Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
+    }
 }
