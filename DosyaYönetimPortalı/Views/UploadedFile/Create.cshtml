@@ -1,8 +1,15 @@
 ﻿@model DosyaYonetimPortali.Models.UploadedFile
 @{
-    ViewData["Title"] = "Dosya Yükle";
-    // Admin layout'u yerine ana kullanıcı layout'unu kullanıyoruz
-    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Yeni Dosya Yükle";
+
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
+    }
 }
 
 <div class="row justify-content-center">

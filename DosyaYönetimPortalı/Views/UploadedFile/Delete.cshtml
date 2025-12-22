@@ -1,0 +1,53 @@
+﻿@model DosyaYonetimPortali.Models.UploadedFile
+
+@{
+    ViewData["Title"] = "Dosyayı Sil";
+    // Admin ve User için doğru tasarımı seç
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
+    }
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow mb-4 border-left-danger">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-danger">Silme Onayı</h6>
+            </div>
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-4x text-danger mb-3"></i>
+                <h4 class="text-gray-900 mb-4">Bu dosyayı silmek istediğine emin misin?</h4>
+
+                <div class="alert alert-warning">
+                    <strong>Dosya Adı:</strong> @Model.FileName.Split('_').Last() <br />
+                    <strong>Boyut:</strong> @((Model.FileSize / 1024.0 / 1024.0).ToString("0.00")) MB
+                </div>
+
+                <p class="mb-4">Bu işlem geri alınamaz. Dosya sunucudan tamamen kaldırılacaktır.</p>
+
+                <form asp-action="Delete">
+                    <input type="hidden" asp-for="Id" />
+
+                    <button type="submit" class="btn btn-danger btn-icon-split btn-lg">
+                        <span class="icon text-white-50">
+                            <i class="fas fa-trash"></i>
+                        </span>
+                        <span class="text">Evet, Sil</span>
+                    </button>
+
+                    <a asp-action="Index" asp-route-id="@Model.FolderId" class="btn btn-secondary btn-icon-split btn-lg">
+                        <span class="icon text-white-50">
+                            <i class="fas fa-times"></i>
+                        </span>
+                        <span class="text">İptal</span>
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

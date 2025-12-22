@@ -54,32 +54,54 @@ namespace DosyaYönetimPortalı.Controllers
 
             return View(await query.ToListAsync());
         }
-
-        // DOSYA YÜKLEME SAYFASI
-        // DOSYA YÜKLEME SAYFASI
+        // GET: UploadedFile/Create
         public IActionResult Create()
         {
-            var userId = _userManager.GetUserId(User);
-            IQueryable<Folder> folders = _context.Folders;
+            var currentUserId = _userManager.GetUserId(User);
 
-            // Dropdown'da sadece KENDİ klasörleri çıksın
-            if (!User.IsInRole("Admin"))
+            // Eğer ADMIN ise
+            if (User.IsInRole("Admin"))
             {
-                folders = folders.Where(f => f.UserId == userId);
+                // 1. ADIM: Önce veriyi veritabanından HAM olarak çek (SQL tarafı)
+                var rawFolders = _context.Folders
+                    .Include(f => f.User)
+                    .ToList(); // <--- İŞTE KRİTİK NOKTA BURASI (Veriyi hafızaya aldık)
+
+                // 2. ADIM: İsimlendirmeyi C# tarafında yap (Memory tarafı)
+                var allFolders = rawFolders.Select(f => new
+                {
+                    Id = f.Id,
+                    Name = (f.UserId == currentUserId)
+                            ? $"📂 [Kişisel] {f.Name}"
+                            : $"👤 [{f.User?.Email}] {f.Name}"
+                })
+                    .OrderBy(f => f.Name)
+                    .ToList();
+
+                if (!allFolders.Any())
+                {
+                    TempData["Message"] = "Sistemde hiç klasör yok. Önce klasör oluşturmalısınız.";
+                    return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+                }
+
+                ViewBag.FolderId = new SelectList(allFolders, "Id", "Name");
+            }
+            else
+            {
+                // Normal Kullanıcı ise (Burası zaten çalışıyordu ama garanti olsun)
+                var userFolders = _context.Folders
+                    .Where(f => f.UserId == currentUserId)
+                    .ToList();
+
+                if (!userFolders.Any())
+                {
+                    TempData["Message"] = "Dosya yüklemeden önce bir klasör oluşturmalısınız.";
+                    return RedirectToAction("Create", "Folder", new { area = "Admin" });
+                }
+
+                ViewBag.FolderId = new SelectList(userFolders, "Id", "Name");
             }
 
-            // Eğer hiç klasörü yoksa önce klasör oluşturmaya gönder
-            if (!folders.Any())
-            {
-                TempData["Message"] = "Dosya yüklemeden önce bir klasör oluşturmalısınız.";
-
-                // --- HATAYI DÜZELTEN KISIM BURASI ---
-                // Seni "Admin" panelindeki klasör oluşturma sayfasına yönlendiriyoruz
-                return RedirectToAction("Create", "Folder", new { area = "Admin" });
-                // -------------------------------------
-            }
-
-            ViewBag.FolderId = new SelectList(folders, "Id", "Name");
             return View();
         }
 
@@ -135,6 +157,61 @@ namespace DosyaYönetimPortalı.Controllers
             string path = Path.Combine(_env.WebRootPath, "uploads", file.FileName);
             byte[] fileBytes = await System.IO.File.ReadAllBytesAsync(path);
             return File(fileBytes, "application/octet-stream", file.FileName); // Orijinal ismini indirirken kullan
+        }
+
+        // GET: UploadedFile/Delete/5
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var uploadedFile = await _context.UploadedFiles
+                .Include(f => f.Folder)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (uploadedFile == null) return NotFound();
+
+            // GÜVENLİK KONTROLÜ:
+            // Admin değilse VE dosya başkasının klasöründeyse silme sayfasına girmesin
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Admin") && uploadedFile.Folder.UserId != userId)
+            {
+                return Forbid(); // 403 Hatası
+            }
+
+            return View(uploadedFile);
+        }
+
+        // POST: UploadedFile/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var uploadedFile = await _context.UploadedFiles
+                .Include(f => f.Folder)
+                .FirstOrDefaultAsync(m => m.Id == id);
+
+            if (uploadedFile == null) return NotFound();
+
+            // GÜVENLİK KONTROLÜ (Tekrar):
+            var userId = _userManager.GetUserId(User);
+            if (!User.IsInRole("Admin") && uploadedFile.Folder.UserId != userId)
+            {
+                return Forbid();
+            }
+
+            // 1. FİZİKSEL DOSYAYI SİL (Sunucudan Yer Açmak İçin)
+            string path = Path.Combine(_env.WebRootPath, "uploads", uploadedFile.FileName);
+            if (System.IO.File.Exists(path))
+            {
+                System.IO.File.Delete(path);
+            }
+
+            // 2. VERİTABANINDAN SİL
+            _context.UploadedFiles.Remove(uploadedFile);
+            await _context.SaveChangesAsync();
+
+            // İşlem bitince dosya listesine geri dön
+            return RedirectToAction(nameof(Index), new { id = uploadedFile.FolderId });
         }
     }
 }

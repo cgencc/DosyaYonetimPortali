@@ -1,47 +1,85 @@
 ﻿@{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Admin Paneli";
     Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
 }
 
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Admin Paneli</h1>
+</div>
+
 <div class="row">
-    <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card border-left-success shadow h-100 py-2">
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                            Toplam Dosya Sayısı (Canlı)
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Toplam Dosya (Sistem Geneli)
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="liveFileCount">Yükleniyor...</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @ViewBag.TotalFiles
+                        </div>
                     </div>
                     <div class="col-auto">
-                        <i class="fas fa-file fa-2x text-gray-300"></i>
+                        <i class="fas fa-file-archive fa-2x text-gray-300"></i>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Toplam Klasör
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @ViewBag.TotalFolders
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-folder fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Kayıtlı Kullanıcılar
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @ViewBag.TotalUsers
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 
-@section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.js"></script>
-
-    <script>
-        // 1. Bağlantıyı oluştur
-        var connection = new signalR.HubConnectionBuilder().withUrl("/general-hub").build();
-
-        // 2. Sunucudan gelen mesajı dinle ("ReceiveFileCount")
-        connection.on("ReceiveFileCount", function (count) {
-            // Gelen sayıyı ekrana yaz
-            document.getElementById("liveFileCount").innerText = count;
-
-            // Küçük bir animasyon efekti (isteğe bağlı)
-            $("#liveFileCount").fadeOut(100).fadeIn(100);
-        });
-
-        // 3. Bağlantıyı başlat
-        connection.start().catch(function (err) {
-            return console.error(err.toString());
-        });
-    </script>
-}
+<div class="row">
+    <div class="col-lg-12 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Sistem Durumu</h6>
+            </div>
+            <div class="card-body">
+                <p>Yönetici paneline hoşgeldiniz. Yukarıdaki kartlardan sistemdeki anlık dosya, klasör ve kullanıcı sayılarını takip edebilirsiniz.</p>
+            </div>
+        </div>
+    </div>
+</div>

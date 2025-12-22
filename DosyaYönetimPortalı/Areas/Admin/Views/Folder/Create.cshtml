@@ -1,8 +1,17 @@
 ﻿@model DosyaYonetimPortali.Models.Folder
 
 @{
-    ViewData["Title"] = "Yeni Klasör";
-    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Yeni Klasör Oluştur";
+
+    // Kullanıcı ADMIN ise Admin panelini, değilse KULLANICI panelini göster
+    if (User.IsInRole("Admin"))
+    {
+        Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    }
+    else
+    {
+        Layout = "~/Areas/Panel/Views/Shared/_Layout.cshtml";
+    }
 }
 
 <div class="row">

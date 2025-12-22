@@ -57,20 +57,6 @@
                     <span>Kullanıcı Yönetimi</span>
                 </a>
             </li>
-
-            <hr class="sidebar-divider">
-
-            <div class="sidebar-heading">
-                Kişisel Alan
-            </div>
-
-            <li class="nav-item">
-                <a class="nav-link" asp-area="" asp-controller="UploadedFile" asp-action="Index">
-                    <i class="fas fa-fw fa-file-upload"></i>
-                    <span>Dosya Yükle / Dosyalarım</span>
-                </a>
-            </li>
-
             @if (User.IsInRole("Admin"))
             {
                 <hr class="sidebar-divider">

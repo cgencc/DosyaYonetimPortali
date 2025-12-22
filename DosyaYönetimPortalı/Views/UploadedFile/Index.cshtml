@@ -8,7 +8,7 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">📄 Dosyalar</h1>
 
-    <a href="/Admin/UploadedFile/Create" class="btn btn-primary btn-icon-split shadow-sm">
+    <a asp-area="" asp-controller="UploadedFile" asp-action="Create" class="btn btn-primary btn-icon-split shadow-sm">
         <span class="icon text-white-50">
             <i class="fas fa-upload"></i>
         </span>
@@ -46,6 +46,7 @@
                             <tr>
                                 <td>
                                     <i class="fas fa-file mr-2 text-secondary"></i>
+                                    @* GUID kısmını kesip sadece orijinal ismini gösterir *@
                                     @item.FileName.Split('_').Last()
                                 </td>
                                 <td>
@@ -56,9 +57,22 @@
                                 </td>
                                 <td>@item.UploadDate.ToShortDateString()</td>
                                 <td>
-                                    <a href="@item.FilePath" target="_blank" class="btn btn-info btn-sm btn-circle" title="Görüntüle/İndir">
+                                    @* DÜZELTME 2: İndirme işlemi için Controller'daki Download metodunu kullandık (Daha güvenli) *@
+                                    <a asp-area="" asp-controller="UploadedFile" asp-action="Download" asp-route-id="@item.Id" class="btn btn-info btn-sm btn-circle" title="İndir">
                                         <i class="fas fa-download"></i>
                                     </a>
+                                </td>
+                                <td>
+                                    <a asp-area="" asp-controller="UploadedFile" asp-action="Download" asp-route-id="@item.Id" class="btn btn-info btn-sm btn-circle" title="İndir">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+
+                                    @if (User.IsInRole("Admin") || User.Identity.Name == item.Folder.User?.UserName)
+                                    {
+                                        <a asp-area="" asp-controller="UploadedFile" asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger btn-sm btn-circle" title="Dosyayı Sil">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    }
                                 </td>
                             </tr>
                         }
@@ -72,14 +86,14 @@
 <div class="mt-3">
     @if (User.IsInRole("Admin"))
     {
-        <a href="/Admin/Folder/Index" class="btn btn-secondary">
+        <a asp-area="Admin" asp-controller="Folder" asp-action="Index" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Klasörlere Dön
         </a>
     }
     else
     {
-        <a href="/Admin/Folder/Index" class="btn btn-secondary">
-            <i class="fas fa-arrow-left"></i> Klasörlerime Dön
+        <a asp-area="Panel" asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Panele Dön
         </a>
     }
 </div>
