@@ -1,7 +1,8 @@
 ﻿@model DosyaYonetimPortali.Models.UploadedFile
 @{
     ViewData["Title"] = "Dosya Yükle";
-    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+    // Admin layout'u yerine ana kullanıcı layout'unu kullanıyoruz
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
 <div class="row justify-content-center">
@@ -13,7 +14,7 @@
                 </h6>
             </div>
             <div class="card-body">
-                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                <form asp-area="" asp-controller="UploadedFile" asp-action="Create" method="post" enctype="multipart/form-data">
 
                     <div class="form-group mb-4">
                         <label class="font-weight-bold">Hangi Klasöre Yüklensin?</label>
@@ -35,11 +36,11 @@
                         <div class="col-6">
                             @if (User.IsInRole("Admin"))
                             {
-                                <a href="/Admin/Dashboard" class="btn btn-secondary btn-block">İptal</a>
+                                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary btn-block">İptal</a>
                             }
                             else
                             {
-                                <a href="/Panel/Dashboard" class="btn btn-secondary btn-block">İptal</a>
+                                <a asp-area="Panel" asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary btn-block">İptal</a>
                             }
                         </div>
                         <div class="col-6">

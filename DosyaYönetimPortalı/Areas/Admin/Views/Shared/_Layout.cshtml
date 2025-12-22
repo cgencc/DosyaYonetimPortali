@@ -4,9 +4,8 @@
 @inject SignInManager<ApplicationUser> SignInManager
 
 @{
-    // Giriş yapan kullanıcının bilgilerini çekiyoruz
     var currentUser = await UserManager.GetUserAsync(User);
-    var userPic = currentUser?.ProfilePicture ?? "/img/undraw_profile.svg"; // Resim yoksa varsayılan
+    var userPic = currentUser?.ProfilePicture ?? "/img/undraw_profile.svg";
     var userName = currentUser != null ? $"{currentUser.FirstName} {currentUser.LastName}" : User.Identity.Name;
 }
 
@@ -17,12 +16,10 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <meta name="description" content="Dosya Yönetim Portalı Admin Paneli" />
-    <meta name="author" content="" />
     <title>@ViewData["Title"] - Admin Paneli</title>
 
     <link href="~/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">
-
     <link href="~/css/sb-admin-2.min.css" rel="stylesheet">
 </head>
 
@@ -77,13 +74,11 @@
             @if (User.IsInRole("Admin"))
             {
                 <hr class="sidebar-divider">
-                <div class="sidebar-heading">
-                    Admin Araçları
-                </div>
+                <div class="sidebar-heading">Admin Araçları</div>
                 <li class="nav-item">
-                    <a class="nav-link" asp-area="Admin" asp-controller="User" asp-action="Index">
-                        <i class="fas fa-fw fa-users"></i>
-                        <span>Kullanıcı Yönetimi</span>
+                    <a class="nav-link" asp-area="Admin" asp-controller="Folder" asp-action="Index">
+                        <i class="fas fa-fw fa-folder"></i>
+                        <span>Klasör Yönetimi</span>
                     </a>
                 </li>
             }
@@ -103,18 +98,14 @@
 
         </ul>
         <div id="content-wrapper" class="d-flex flex-column">
-
             <div id="content">
 
                 <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
-
                     <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
                         <i class="fa fa-bars"></i>
                     </button>
 
                     <ul class="navbar-nav ml-auto">
-
-
                         <div class="topbar-divider d-none d-sm-block"></div>
 
                         <li class="nav-item dropdown no-arrow">
@@ -125,14 +116,11 @@
                             </a>
                             <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
                                  aria-labelledby="userDropdown">
-
                                 <a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">
                                     <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>
                                     Profil Ayarları
                                 </a>
-
                                 <div class="dropdown-divider"></div>
-
                                 <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" method="post">
                                     <button type="submit" class="dropdown-item">
                                         <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
@@ -141,14 +129,13 @@
                                 </form>
                             </div>
                         </li>
-
                     </ul>
-
                 </nav>
                 <div class="container-fluid">
                     @RenderBody()
                 </div>
             </div>
+
             <footer class="sticky-footer bg-white">
                 <div class="container my-auto">
                     <div class="copyright text-center my-auto">
@@ -158,17 +145,15 @@
             </footer>
         </div>
     </div>
+
     <a class="scroll-to-top rounded" href="#page-top">
         <i class="fas fa-angle-up"></i>
     </a>
 
     <script src="~/vendor/jquery/jquery.min.js"></script>
     <script src="~/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
-
     <script src="~/vendor/jquery-easing/jquery.easing.min.js"></script>
-
     <script src="~/js/sb-admin-2.min.js"></script>
-
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
