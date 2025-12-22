@@ -12,9 +12,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace DosyaYonetimPortali.Areas.Admin.Controllers
+namespace DosyaYönetimPortalı.Controllers
 {
-    [Area("Admin")]
     [Authorize] // Sadece giriş yapmış olması yeterli
     public class UploadedFileController : Controller
     {
